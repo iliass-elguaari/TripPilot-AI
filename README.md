@@ -44,3 +44,23 @@ Install the dependencies:
 
 ```bash
 pip install -r requirements.txt
+```
+
+Start the app:
+
+```bash
+streamlit run travel_agent.py
+```
+
+Add your OpenAI and SerpAPI keys in the sidebar, or click "View sample itinerary" to see a real output without keys.
+
+## 🧪 Tests
+
+The calendar export lives in `itinerary_calendar.py` (no Streamlit needed), so it has its own tests: one event per "Day N" heading with the heading as the title, consecutive dates, no markdown in the descriptions, and no fake days from a "Day 3" mentioned mid-sentence.
+
+```bash
+pip install icalendar pytest
+python -m pytest
+```
+
+They also run on GitHub Actions on every push.
