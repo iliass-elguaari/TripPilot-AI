@@ -39,6 +39,25 @@ def split_days(plan_text: str):
     return days
 
 
+def to_plain_text(markdown_text: str) -> str:
+    """Strip the markdown the AI writes so calendar apps show clean text.
+
+    Removes bold/italic markers, heading #'s and "---" separators, and keeps
+    "- " bullets since they read fine as plain text.
+    """
+    lines = []
+    for line in markdown_text.splitlines():
+        if re.fullmatch(r'\s*(?:-{3,}|\*{3,}|_{3,})\s*', line):
+            continue  # horizontal rule
+        line = re.sub(r'^(\s*)#{1,6}\s+', r'\1', line)        # headings
+        line = re.sub(r'(\*\*|__)(.+?)\1', r'\2', line)          # **bold**
+        line = re.sub(r'(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])', r'\1', line)  # *italic*
+        line = re.sub(r'^(\s*)[*+]\s+', r'\1- ', line)          # "* item" -> "- item"
+        lines.append(line.rstrip())
+    text = "\n".join(lines)
+    return re.sub(r'\n{3,}', '\n\n', text).strip()
+
+
 def _all_day_event(summary: str, description: str, day: date) -> Event:
     event = Event()
     event.add('summary', summary)
@@ -60,11 +79,11 @@ def generate_ics_content(plan_text: str, start_date: date) -> bytes:
 
     if not days:
         # Fallback: the AI didn't use "Day N" headings, so make one event with everything
-        cal.add_component(_all_day_event("Travel Itinerary", plan_text, start_date))
+        cal.add_component(_all_day_event("Travel Itinerary", to_plain_text(plan_text), start_date))
     else:
         for day_num, title, body in days:
             current_date = start_date + timedelta(days=day_num - 1)
             summary = f"Day {day_num}: {title}" if title else f"Day {day_num} Itinerary"
-            cal.add_component(_all_day_event(summary, body, current_date))
+            cal.add_component(_all_day_event(summary, to_plain_text(body), current_date))
 
     return cal.to_ical()
