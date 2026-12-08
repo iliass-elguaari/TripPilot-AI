@@ -9,6 +9,7 @@ from agno.run.agent import RunOutput
 from agno.tools.serpapi import SerpApiTools
 
 from itinerary_calendar import generate_ics_content
+from trip_prompts import plan_prompt, research_prompt
 
 # A saved example from a real run (optional). If this file exists next to
 # this script, the app shows a "View sample itinerary" button that needs no keys.
@@ -127,38 +128,16 @@ if generate:
             # Step 1: the researcher searches the web
             with st.spinner("Researching your destination..."):
                 research_results: RunOutput = researcher.run(
-                    f"""
-                    Research {destination} for a {num_days} day trip.
-
-                    Traveler preferences:
-                    - Budget level: {budget}
-                    - Travel style: {travel_style}
-
-                    Find activities, attractions, restaurants, and accommodations
-                    that match these preferences.
-                    """,
+                    research_prompt(destination, num_days, budget, travel_style, start_date),
                     stream=False,
                 )
 
             # Step 2: the planner turns that research into an itinerary
             with st.spinner("Creating your personalized itinerary..."):
-                prompt = f"""
-                Destination: {destination}
-                Duration: {num_days} days
-                Budget: {budget}
-                Travel Style: {travel_style}
-                Research Results: {research_results.content}
-
-                Create a personalized day-by-day itinerary based on this research.
-
-                Make sure to:
-                - Respect the {budget} budget level
-                - Prioritize {travel_style} experiences
-                - Recommend matching attractions and activities
-                - Suggest restaurants appropriate for the travel style
-                - Suggest accommodations appropriate for the budget
-                - Organize everything into a practical daily schedule
-                """
+                prompt = plan_prompt(
+                    destination, num_days, budget, travel_style, start_date,
+                    research_results.content,
+                )
                 response: RunOutput = planner.run(prompt, stream=False)
 
             st.session_state.itinerary = response.content
