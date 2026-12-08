@@ -18,7 +18,8 @@ TripPilot AI is an AI-powered travel planning application that researches destin
 - 🔎 Live destination research using SerpAPI
 - 🤖 AI-powered itinerary generation
 - 🍽️ Restaurant, attraction, and accommodation recommendations
-- 📆 Export itinerary as an `.ics` calendar file
+- 📆 Export itinerary as an `.ics` calendar file, one event per day
+- 🗓️ Plans around your actual trip dates (season, weekday closures)
 
 ## 🛠️ Technologies
 
@@ -62,5 +63,7 @@ The calendar export lives in `itinerary_calendar.py` (no Streamlit needed), so i
 pip install icalendar pytest
 python -m pytest
 ```
+
+The prompts live in `trip_prompts.py` and are tested too. The planner is told the exact `## Day N: title` heading format, and a test checks that format is one the calendar export can read, so changing the prompt can't quietly turn the calendar into a single event. Both agents also get the real trip dates (e.g. `Thu Dec 10, 2026 to Wed Dec 16, 2026`), so they can plan around weekday closures and the season.
 
 They also run on GitHub Actions on every push.
