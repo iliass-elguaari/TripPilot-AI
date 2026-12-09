@@ -1,6 +1,6 @@
 # ✈️ TripPilot AI
 
-[![Featured in #BuiltWithSerpApi](https://img.shields.io/badge/Featured_in-%23BuiltWithSerpApi-4F46E5)](https://serpapi.github.io/BuiltWithSerpApi/projects/trippilot-ai/)
+[![Featured in #BuiltWithSerpApi](https://img.shields.io/badge/%E2%98%85_Featured_in-%23BuiltWithSerpApi-4F46E5?style=for-the-badge)](https://serpapi.github.io/BuiltWithSerpApi/projects/trippilot-ai/)
 
 **▶ [Watch the demo video](https://youtu.be/IcvbpsOCr38)** · **[Try the live app](https://trippilot-ai-meepsrhytfe9nnb2q2rabr.streamlit.app/)** (click "View sample itinerary", no API keys needed) · **[See my portfolio](https://iliass-elguaari.github.io)**
 
