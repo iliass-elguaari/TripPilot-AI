@@ -76,3 +76,30 @@ def test_to_plain_text_keeps_bullets_and_drops_rules():
 
 def test_math_like_asterisks_are_left_alone():
     assert to_plain_text("2*3*4 = 24") == "2*3*4 = 24"
+
+
+def test_every_event_has_its_own_uid():
+    uids = [str(e["uid"]) for e in events(SAMPLE)]
+    assert len(uids) == 3
+    assert len(set(uids)) == 3
+    assert all(uid.endswith("@trippilot") for uid in uids)
+
+
+def test_uids_stay_the_same_when_you_download_again():
+    # Re-importing the same file should update the events, not duplicate them.
+    first = [str(e["uid"]) for e in events(SAMPLE)]
+    again = [str(e["uid"]) for e in events(SAMPLE)]
+    assert first == again
+
+
+def test_uids_change_for_a_different_start_date_or_plan():
+    base = [str(e["uid"]) for e in events(SAMPLE)]
+    moved = [str(e["uid"]) for e in events(SAMPLE, date(2027, 1, 5))]
+    edited = [str(e["uid"]) for e in events(SAMPLE + "\nExtra note.")]
+    assert set(base).isdisjoint(moved)
+    assert set(base).isdisjoint(edited)
+
+
+def test_fallback_event_has_a_uid_too():
+    (event,) = events("No day headings here, just a paragraph.")
+    assert str(event["uid"]).endswith("-day0@trippilot")

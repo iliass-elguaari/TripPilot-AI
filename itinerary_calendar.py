@@ -2,6 +2,7 @@
 
 Kept in its own file (no Streamlit import) so it can be tested on its own.
 """
+import hashlib
 import re
 from datetime import date, datetime, timedelta
 
@@ -58,8 +59,20 @@ def to_plain_text(markdown_text: str) -> str:
     return re.sub(r'\n{3,}', '\n\n', text).strip()
 
 
-def _all_day_event(summary: str, description: str, day: date) -> Event:
+def _event_uid(plan_text: str, start_date: date, day_num: int) -> str:
+    """A UID that's the same every time for the same plan, start date and day.
+
+    Calendar files need a UID on every event (Outlook and Apple Calendar can
+    refuse or mix up events without one). Making it stable means importing
+    the same .ics twice updates the events instead of creating duplicates.
+    """
+    digest = hashlib.sha1(f"{start_date.isoformat()}\n{plan_text}".encode("utf-8")).hexdigest()[:16]
+    return f"{digest}-day{day_num}@trippilot"
+
+
+def _all_day_event(summary: str, description: str, day: date, uid: str) -> Event:
     event = Event()
+    event.add('uid', uid)
     event.add('summary', summary)
     event.add('description', description)
     event.add('dtstart', day)
@@ -79,11 +92,17 @@ def generate_ics_content(plan_text: str, start_date: date) -> bytes:
 
     if not days:
         # Fallback: the AI didn't use "Day N" headings, so make one event with everything
-        cal.add_component(_all_day_event("Travel Itinerary", to_plain_text(plan_text), start_date))
+        cal.add_component(_all_day_event(
+            "Travel Itinerary", to_plain_text(plan_text), start_date,
+            _event_uid(plan_text, start_date, 0),
+        ))
     else:
         for day_num, title, body in days:
             current_date = start_date + timedelta(days=day_num - 1)
             summary = f"Day {day_num}: {title}" if title else f"Day {day_num} Itinerary"
-            cal.add_component(_all_day_event(summary, to_plain_text(body), current_date))
+            cal.add_component(_all_day_event(
+                summary, to_plain_text(body), current_date,
+                _event_uid(plan_text, start_date, day_num),
+            ))
 
     return cal.to_ical()
