@@ -3,7 +3,7 @@ from pathlib import Path
 
 from icalendar import Calendar
 
-from itinerary_calendar import generate_ics_content, split_days, to_plain_text
+from itinerary_calendar import generate_ics_content, ics_file_name, split_days, to_plain_text
 
 SAMPLE = (Path(__file__).parent.parent / "sample_itinerary.md").read_text(encoding="utf-8")
 START = date(2026, 12, 10)
@@ -103,3 +103,32 @@ def test_uids_change_for_a_different_start_date_or_plan():
 def test_fallback_event_has_a_uid_too():
     (event,) = events("No day headings here, just a paragraph.")
     assert str(event["uid"]).endswith("-day0@trippilot")
+
+
+def test_destination_becomes_location_and_calendar_name():
+    cal = Calendar.from_ical(generate_ics_content(SAMPLE, START, "  Italy "))
+    assert str(cal["x-wr-calname"]) == "Trip to Italy"
+    evs = [c for c in cal.walk() if c.name == "VEVENT"]
+    assert len(evs) == 3
+    assert all(str(e["location"]) == "Italy" for e in evs)
+
+
+def test_no_destination_means_no_location():
+    cal = Calendar.from_ical(generate_ics_content(SAMPLE, START))
+    assert "x-wr-calname" not in cal
+    assert all("location" not in e for e in cal.walk() if e.name == "VEVENT")
+
+
+def test_destination_does_not_change_the_uids():
+    # Same trip downloaded with and without a destination still updates the same events
+    with_place = [str(e["uid"]) for e in Calendar.from_ical(generate_ics_content(SAMPLE, START, "Italy")).walk() if e.name == "VEVENT"]
+    without = [str(e["uid"]) for e in events(SAMPLE)]
+    assert with_place == without
+
+
+def test_file_name_comes_from_the_destination():
+    assert ics_file_name("Italy") == "italy-trip.ics"
+    assert ics_file_name("Québec City") == "quebec-city-trip.ics"
+    assert ics_file_name("  New York, NY!  ") == "new-york-ny-trip.ics"
+    assert ics_file_name("") == "travel_itinerary.ics"
+    assert ics_file_name("東京") == "travel_itinerary.ics"

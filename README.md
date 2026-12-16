@@ -20,7 +20,7 @@ TripPilot AI is an AI-powered travel planning application that researches destin
 - 🔎 Live destination research using SerpAPI
 - 🤖 AI-powered itinerary generation
 - 🍽️ Restaurant, attraction, and accommodation recommendations
-- 📆 Export itinerary as an `.ics` calendar file, one event per day. Every event has a stable ID, so importing the same trip again updates it instead of doubling it
+- 📆 Export itinerary as an `.ics` calendar file, one event per day. Every event has a stable ID, so importing the same trip again updates it instead of doubling it. Each event has the destination as its location, and the file is named after the trip (`italy-trip.ics`)
 - 🗓️ Plans around your actual trip dates (season, weekday closures)
 
 ## 🛠️ Technologies
@@ -59,7 +59,7 @@ Add your OpenAI and SerpAPI keys in the sidebar, or click "View sample itinerary
 
 ## 🧪 Tests
 
-The calendar export lives in `itinerary_calendar.py` (no Streamlit needed), so it has its own tests: one event per "Day N" heading with the heading as the title, consecutive dates, no markdown in the descriptions, no fake days from a "Day 3" mentioned mid-sentence, and a unique UID on every event that stays the same if you download the same trip again.
+The calendar export lives in `itinerary_calendar.py` (no Streamlit needed), so it has its own tests: one event per "Day N" heading with the heading as the title, consecutive dates, no markdown in the descriptions, no fake days from a "Day 3" mentioned mid-sentence, a unique UID on every event that stays the same if you download the same trip again, the destination as every event's location, and a file name made from the destination (`Québec City` becomes `quebec-city-trip.ics`).
 
 ```bash
 pip install icalendar pytest

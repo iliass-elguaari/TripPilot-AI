@@ -4,6 +4,7 @@ Kept in its own file (no Streamlit import) so it can be tested on its own.
 """
 import hashlib
 import re
+import unicodedata
 from datetime import date, datetime, timedelta
 
 from icalendar import Calendar, Event
@@ -70,11 +71,14 @@ def _event_uid(plan_text: str, start_date: date, day_num: int) -> str:
     return f"{digest}-day{day_num}@trippilot"
 
 
-def _all_day_event(summary: str, description: str, day: date, uid: str) -> Event:
+def _all_day_event(summary: str, description: str, day: date, uid: str, location: str = "") -> Event:
     event = Event()
     event.add('uid', uid)
     event.add('summary', summary)
     event.add('description', description)
+    if location:
+        # Calendar apps show this under the title and can open it in Maps
+        event.add('location', location)
     event.add('dtstart', day)
     # For all-day events, the end date is the NEXT day
     event.add('dtend', day + timedelta(days=1))
@@ -82,11 +86,30 @@ def _all_day_event(summary: str, description: str, day: date, uid: str) -> Event
     return event
 
 
-def generate_ics_content(plan_text: str, start_date: date) -> bytes:
-    """Turn the itinerary text into an .ics calendar file (one all-day event per day)."""
+def ics_file_name(destination: str) -> str:
+    """File name for the download: "Québec City" -> "quebec-city-trip.ics".
+
+    With two trips downloaded, both used to be travel_itinerary.ics and the
+    second one became "travel_itinerary (1).ics". Falls back to that old name
+    when there is no destination.
+    """
+    ascii_text = unicodedata.normalize("NFKD", destination).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")[:40].strip("-")
+    return f"{slug}-trip.ics" if slug else "travel_itinerary.ics"
+
+
+def generate_ics_content(plan_text: str, start_date: date, destination: str = "") -> bytes:
+    """Turn the itinerary text into an .ics calendar file (one all-day event per day).
+
+    With a destination, every event gets it as its location and the calendar
+    is named "Trip to <destination>" (shown by apps that import it as a new calendar).
+    """
+    destination = destination.strip()
     cal = Calendar()
     cal.add('prodid', '-//TripPilot AI//github.com//')
     cal.add('version', '2.0')
+    if destination:
+        cal.add('x-wr-calname', f"Trip to {destination}")
 
     days = split_days(plan_text)
 
@@ -94,7 +117,7 @@ def generate_ics_content(plan_text: str, start_date: date) -> bytes:
         # Fallback: the AI didn't use "Day N" headings, so make one event with everything
         cal.add_component(_all_day_event(
             "Travel Itinerary", to_plain_text(plan_text), start_date,
-            _event_uid(plan_text, start_date, 0),
+            _event_uid(plan_text, start_date, 0), destination,
         ))
     else:
         for day_num, title, body in days:
@@ -102,7 +125,7 @@ def generate_ics_content(plan_text: str, start_date: date) -> bytes:
             summary = f"Day {day_num}: {title}" if title else f"Day {day_num} Itinerary"
             cal.add_component(_all_day_event(
                 summary, to_plain_text(body), current_date,
-                _event_uid(plan_text, start_date, day_num),
+                _event_uid(plan_text, start_date, day_num), destination,
             ))
 
     return cal.to_ical()

@@ -8,12 +8,14 @@ from agno.models.openai import OpenAIChat
 from agno.run.agent import RunOutput
 from agno.tools.serpapi import SerpApiTools
 
-from itinerary_calendar import generate_ics_content
+from itinerary_calendar import generate_ics_content, ics_file_name
 from trip_prompts import plan_prompt, research_prompt
 
 # A saved example from a real run (optional). If this file exists next to
 # this script, the app shows a "View sample itinerary" button that needs no keys.
 SAMPLE_FILE = Path(__file__).parent / "sample_itinerary.md"
+# The trip in that file (see its first line), used for the calendar's location and file name.
+SAMPLE_DESTINATION = "Italy"
 
 
 # I LOVE THISSSS!!!!
@@ -83,6 +85,10 @@ if 'itinerary' not in st.session_state:
     st.session_state.itinerary = None
 if 'is_sample' not in st.session_state:
     st.session_state.is_sample = False
+# The destination the itinerary was made for, saved when it is made, so
+# editing the text box afterwards doesn't rename the calendar.
+if 'trip_destination' not in st.session_state:
+    st.session_state.trip_destination = ""
 
 # API keys live in the sidebar so the main page stays clean
 with st.sidebar:
@@ -112,6 +118,7 @@ if SAMPLE_FILE.exists():
     if st.button("View sample itinerary (no keys needed)"):
         st.session_state.itinerary = SAMPLE_FILE.read_text(encoding="utf-8")
         st.session_state.is_sample = True
+        st.session_state.trip_destination = SAMPLE_DESTINATION
 
 # ---------------------------------------------------------------------------
 # PART 4: What happens when you click "Generate Itinerary"
@@ -142,6 +149,7 @@ if generate:
 
             st.session_state.itinerary = response.content
             st.session_state.is_sample = False
+            st.session_state.trip_destination = destination.strip()
 
         except Exception as e:
             # We are at the very top of the app, so we catch everything here and
@@ -164,10 +172,11 @@ if st.session_state.itinerary:
 
     st.markdown(st.session_state.itinerary)
 
-    ics_content = generate_ics_content(st.session_state.itinerary, start_date)
+    trip_destination = st.session_state.trip_destination
+    ics_content = generate_ics_content(st.session_state.itinerary, start_date, trip_destination)
     st.download_button(
         label="📅 Download as calendar (.ics)",
         data=ics_content,
-        file_name="travel_itinerary.ics",
+        file_name=ics_file_name(trip_destination),
         mime="text/calendar",
     )
